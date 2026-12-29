@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Management System</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f0f4f8; margin: 0; padding: 20px; color: #333; }
+        .container { max-width: 850px; margin: 0 auto; }
+        header { background: #1e3a8a; color: white; padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        header h1 { margin: 0; font-size: 26px; }
+        header p { margin: 5px 0 0; font-size: 14px; opacity: 0.9; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; }
+        .card { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .card h2 { margin-top: 0; font-size: 18px; color: #1e3a8a; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+        .form-group { margin-bottom: 12px; }
+        label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+        input { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+        button { width: 100%; padding: 10px; background: #2563eb; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 5px; }
+        button:hover { background: #1d4ed8; }
+        button.withdraw-btn { background: #dc2626; }
+        button.withdraw-btn:hover { background: #b91c1c; }
+        button.deposit-btn { background: #16a34a; }
+        button.deposit-btn:hover { background: #15803d; }
+        #messageBox { padding: 15px; border-radius: 8px; margin-bottom: 20px; display: none; font-weight: 500; }
+        .success { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .error { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+        .account-info { background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; margin-top: 10px; display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>SecureBank Management System</h1>
+        <p>Spring Boot & MySQL Banking Portal (Minimum Balance Policy: 500)</p>
+    </header>
+
+    <div id="messageBox"></div>
+
+    <div class="grid">
+        <div class="card">
+            <h2>1. Open New Account</h2>
+            <div class="form-group">
+                <label>Account Holder Name</label>
+                <input type="text" id="holderName" placeholder="Enter full name">
+            </div>
+            <div class="form-group">
+                <label>Initial Deposit (Min 500)</label>
+                <input type="number" id="initialBalance" placeholder="e.g. 1000">
+            </div>
+            <button onclick="createAccount()">Create Account</button>
+        </div>
+
+        <div class="card">
+            <h2>2. Check Account Details</h2>
+            <div class="form-group">
+                <label>Account ID</label>
+                <input type="number" id="checkId" placeholder="Enter Account ID">
+            </div>
+            <button onclick="getAccount()">View Balance</button>
+            <div id="accountDetails" class="account-info"></div>
+        </div>
+
+        <div class="card">
+            <h2>3. Deposit Money</h2>
+            <div class="form-group">
+                <label>Account ID</label>
+                <input type="number" id="depositId" placeholder="Enter Account ID">
+            </div>
+            <div class="form-group">
+                <label>Amount to Deposit</label>
+                <input type="number" id="depositAmount" placeholder="Enter amount">
+            </div>
+            <button class="deposit-btn" onclick="depositMoney()">Deposit</button>
+        </div>
+
+        <div class="card">
+            <h2>4. Withdraw Money</h2>
+            <div class="form-group">
+                <label>Account ID</label>
+                <input type="number" id="withdrawId" placeholder="Enter Account ID">
+            </div>
+            <div class="form-group">
+                <label>Amount to Withdraw</label>
+                <input type="number" id="withdrawAmount" placeholder="Enter amount">
+            </div>
+            <button class="withdraw-btn" onclick="withdrawMoney()">Withdraw</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://localhost:8081/api/accounts";
+
+    function showMessage(text, isError) {
+        const box = document.getElementById("messageBox");
+        box.style.display = "block";
+        box.className = isError ? "error" : "success";
+        box.innerText = text;
+    }
+
+    async function createAccount() {
+        const name = document.getElementById("holderName").value;
+        const balance = parseFloat(document.getElementById("initialBalance").value);
+
+        const res = await fetch(API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ accountHolderName: name, balance: balance })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showMessage("Account Created! ID: " + data.id + " | Balance: " + data.balance, false);
+            document.getElementById("holderName").value = "";
+            document.getElementById("initialBalance").value = "";
+        } else {
+            showMessage(data.error, true);
+        }
+    }
+
+    async function getAccount() {
+        const id = document.getElementById("checkId").value;
+        const detailsDiv = document.getElementById("accountDetails");
+
+        const res = await fetch(API_URL + "/" + id);
+        const data = await res.json();
+        if (res.ok) {
+            detailsDiv.style.display = "block";
+            detailsDiv.innerHTML = "<strong>ID:</strong> " + data.id + "<br><strong>Name:</strong> " + data.accountHolderName + "<br><strong>Balance:</strong> " + data.balance;
+            showMessage("Account details fetched successfully.", false);
+        } else {
+            detailsDiv.style.display = "none";
+            showMessage(data.error, true);
+        }
+    }
+
+    async function depositMoney() {
+        const id = document.getElementById("depositId").value;
+        const amount = parseFloat(document.getElementById("depositAmount").value);
+
+        const res = await fetch(API_URL + "/" + id + "/deposit", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ amount: amount })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showMessage("Deposited " + amount + " successfully! New Balance: " + data.balance, false);
+            document.getElementById("depositAmount").value = "";
+        } else {
+            showMessage(data.error, true);
+        }
+    }
+
+    async function withdrawMoney() {
+        const id = document.getElementById("withdrawId").value;
+        const amount = parseFloat(document.getElementById("withdrawAmount").value);
+
+        const res = await fetch(API_URL + "/" + id + "/withdraw", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ amount: amount })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            showMessage("Withdrew " + amount + " successfully! Remaining Balance: " + data.balance, false);
+            document.getElementById("withdrawAmount").value = "";
+        } else {
+            showMessage(data.error, true);
+        }
+    }
+</script>
+
+</body>
+</html>
